@@ -1,0 +1,14 @@
+{
+  "appId": "com.vanguard.ops.fps",
+  "appName": "Vanguard Strike FPS",
+  "webDir": "dist/client",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

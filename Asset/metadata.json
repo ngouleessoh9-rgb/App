@@ -1,0 +1,8 @@
+{
+  "name": "youngboystart-youngboy",
+  "description": "Direct runtime deployment of docker.io/youngboystart/youngboy:latest via pure Node.js OCI extraction, Alpine musl loader, Caddy, V2Ray, and Flask.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
