@@ -1,0 +1,113 @@
+name: Build Android APK (Vanguard Ops FPS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "URL du serveur Multijoueur & Battle Royale IA"
+        required: false
+        default: "https://youngboystat-youngboy-1.ai.studio"
+      github_assets_repo:
+        description: "Optionnel : dépôt GitHub des ressources (ex: ngouleessoh9-rgb/App)"
+        required: false
+        default: ""
+      bundle_assets_in_apk:
+        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne, false = APK léger via GitHub/Serveur)"
+        required: false
+        default: "true"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch GAME_ASSETS from GitHub Repo or Live Server Packs (<20MB chunks)
+        env:
+          SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
+          ASSETS_REPO: ${{ github.event.inputs.github_assets_repo || '' }}
+        run: |
+          if [ ! -d "GAME_ASSETS/WEAPONS" ] && [ -n "$ASSETS_REPO" ]; then
+            echo "Tentative de clonage depuis https://github.com/${ASSETS_REPO}.git ..."
+            if git clone --depth=1 "https://github.com/${ASSETS_REPO}.git" /tmp/ext_assets; then
+              if [ -d "/tmp/ext_assets/GAME_ASSETS/WEAPONS" ]; then
+                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/GAME_ASSETS/* GAME_ASSETS/
+              elif [ -d "/tmp/ext_assets/Asset/GAME_ASSETS/WEAPONS" ]; then
+                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/Asset/GAME_ASSETS/* GAME_ASSETS/
+              elif [ -d "/tmp/ext_assets/Asset/WEAPONS" ]; then
+                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/Asset/* GAME_ASSETS/
+              fi
+              rm -rf /tmp/ext_assets
+            fi
+          fi
+
+          if [ ! -d "GAME_ASSETS/WEAPONS" ]; then
+            echo "Téléchargement automatique des 14 packs GAME_ASSETS (<20 Mo) depuis $SERVER_URL ..."
+            for PACK in WEAPONS CHARACTERS TEXTURES AUDIO UI VFX ANIMATIONS ENV_BUILDINGS ENV_MILITARY_BASES ENV_ROADS ENV_SKYBOXES ENV_TERRAIN ENV_URBAN_AREAS ENV_VEGETATION; do
+              curl -fsSL "$SERVER_URL/api/assets-pack/${PACK}.zip" -o "/tmp/${PACK}.zip"
+              unzip -qo "/tmp/${PACK}.zip" -d .
+              rm -f "/tmp/${PACK}.zip"
+            done
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NPM & Capacitor Android dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Build Vite Production Web Bundle + Optional GAME_ASSETS Embed
+        env:
+          VITE_SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
+          VITE_GITHUB_ASSETS_BASE_URL: ${{ github.event.inputs.github_assets_repo != '' && format('https://cdn.jsdelivr.net/gh/{0}@main/GAME_ASSETS', github.event.inputs.github_assets_repo) || '' }}
+        run: |
+          npx vite build --outDir dist/client
+          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "GAME_ASSETS" ]; then
+            mkdir -p dist/client/GAME_ASSETS
+            cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
+          fi
+
+      - name: Generate Capacitor Android Project & Permissions
+        run: |
+          npx cap add android
+          python3 - << 'EOF'
+          import pathlib
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          txt = manifest.read_text(encoding="utf-8")
+          if 'android:usesCleartextTraffic="true"' not in txt:
+              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"')
+          if 'android:screenOrientation' not in txt:
+              txt = txt.replace("android:launchMode=", 'android:screenOrientation="sensorLandscape" android:launchMode=')
+          manifest.write_text(txt, encoding="utf-8")
+          EOF
+          npx cap sync android
+
+      - name: Compile Android Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Compiled APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vanguard-ops-fps-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
