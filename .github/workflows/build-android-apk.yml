@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: "URL du serveur Multijoueur & Battle Royale IA"
+        description: "URL du serveur"
         required: false
         default: "https://youngboystat-youngboy-1.ai.studio"
       bundle_assets_in_apk:
-        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne)"
+        description: "Embarquer GAME_ASSETS dans l'APK"
         required: false
         default: "true"
 
@@ -18,24 +18,20 @@ permissions:
   contents: write
 
 jobs:
-  # JOB 1 - PUBLISH ASSETS
   publish-assets:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Assets Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Package GAME_ASSETS Archive
+      - name: Package GAME_ASSETS
         run: |
+          ls -la
           ls -la Asset/
-          if [ ! -d "Asset/GAME_ASSETS" ]; then
-            echo "Dossier Asset/GAME_ASSETS introuvable"
-            exit 1
-          fi
           zip -r -9 vanguard-game-assets.zip Asset/GAME_ASSETS
           ls -lh vanguard-game-assets.zip
 
-      - name: Create GitHub Release (assets-latest)
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: assets-latest
@@ -46,19 +42,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # JOB 2 - BUILD APK
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verifier structure - src existe ?
+        run: |
+          ls -la
+          echo "--- src ? ---"
+          ls -la src/ || echo "PAS DE src"
+          echo "--- package.json ? ---"
+          ls -lh package.json || echo "PAS DE package.json a la racine"
+          echo "--- Asset ? ---"
+          ls -la Asset/GAME_ASSETS/ | head -20
 
       - name: Fix GAME_ASSETS Path
         run: |
           if [ -d "Asset/GAME_ASSETS" ]; then
             mkdir -p GAME_ASSETS
             cp -r Asset/GAME_ASSETS/* GAME_ASSETS/
-            echo "Assets OK"
           fi
 
       - name: Setup Node.js 22
@@ -78,25 +82,22 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
 
       - name: Install NPM & Capacitor
-        working-directory: source
         run: |
           npm install --no-audit --no-fund
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build Vite + Embed GAME_ASSETS
-        working-directory: source
         env:
           VITE_SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
           VITE_GITHUB_ASSETS_BASE_URL: 'https://cdn.jsdelivr.net/gh/ngouleessoh9-rgb/Application@main/Asset/GAME_ASSETS'
         run: |
           npx vite build --outDir dist/client
-          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "../GAME_ASSETS" ]; then
+          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "GAME_ASSETS" ]; then
             mkdir -p dist/client/GAME_ASSETS
-            cp -r ../GAME_ASSETS/* dist/client/GAME_ASSETS/
+            cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
           fi
 
       - name: Generate Capacitor Android Project
-        working-directory: source
         run: |
           npx cap add android
           python3 - << 'EOF'
@@ -111,8 +112,8 @@ jobs:
           EOF
           npx cap sync android
 
-      - name: Compile Android Debug APK
-        working-directory: source/android
+      - name: Compile APK
+        working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -121,5 +122,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vanguard-ops-fps-apk
-          path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
