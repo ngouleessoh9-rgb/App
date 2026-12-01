@@ -1,4 +1,4 @@
-name: Build Android APK (Vanguard Ops FPS)
+name: Build All - Assets + APK
 
 on:
   push:
@@ -10,34 +10,55 @@ on:
         required: false
         default: "https://youngboystat-youngboy-1.ai.studio"
       bundle_assets_in_apk:
-        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne, false = APK leger via CDN)"
+        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne)"
         required: false
         default: "true"
 
+permissions:
+  contents: write
+
 jobs:
+  # JOB 1 - PUBLISH ASSETS
+  publish-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Assets Repository
+        uses: actions/checkout@v4
+
+      - name: Package GAME_ASSETS Archive
+        run: |
+          ls -la Asset/
+          if [ ! -d "Asset/GAME_ASSETS" ]; then
+            echo "Dossier Asset/GAME_ASSETS introuvable"
+            exit 1
+          fi
+          zip -r -9 vanguard-game-assets.zip Asset/GAME_ASSETS
+          ls -lh vanguard-game-assets.zip
+
+      - name: Create GitHub Release (assets-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: assets-latest
+          name: Vanguard Strike FPS - Pack Ressources 3D
+          draft: false
+          prerelease: false
+          files: vanguard-game-assets.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # JOB 2 - BUILD APK
   build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fix GAME_ASSETS Path - Asset vers Racine
+      - name: Fix GAME_ASSETS Path
         run: |
-          echo "=== Structure racine ==="
-          ls -la
-          echo "=== Structure Asset ==="
-          ls -la Asset/ || echo "Pas de dossier Asset"
           if [ -d "Asset/GAME_ASSETS" ]; then
-            echo "Trouve : Asset/GAME_ASSETS"
             mkdir -p GAME_ASSETS
             cp -r Asset/GAME_ASSETS/* GAME_ASSETS/
-            echo "Copie OK :"
-            ls -lh GAME_ASSETS/
-          elif [ -d "GAME_ASSETS" ]; then
-            echo "Deja a la racine : GAME_ASSETS"
-          else
-            echo "Pas de GAME_ASSETS trouve, on continue sans assets embarques"
+            echo "Assets OK"
           fi
 
       - name: Setup Node.js 22
@@ -53,32 +74,29 @@ jobs:
 
       - name: Setup Android SDK + Accept Licenses
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
-          ls $ANDROID_HOME/cmdline-tools/
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
 
-      - name: Install NPM & Capacitor Android dependencies
+      - name: Install NPM & Capacitor
+        working-directory: source
         run: |
           npm install --no-audit --no-fund
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
 
-      - name: Build Vite Production Web Bundle + Optional GAME_ASSETS Embed
+      - name: Build Vite + Embed GAME_ASSETS
+        working-directory: source
         env:
           VITE_SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
           VITE_GITHUB_ASSETS_BASE_URL: 'https://cdn.jsdelivr.net/gh/ngouleessoh9-rgb/Application@main/Asset/GAME_ASSETS'
         run: |
           npx vite build --outDir dist/client
-          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "GAME_ASSETS" ]; then
+          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "../GAME_ASSETS" ]; then
             mkdir -p dist/client/GAME_ASSETS
-            cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
-            echo "Assets embarques dans l'APK"
-          else
-            echo "APK leger, assets via CDN"
+            cp -r ../GAME_ASSETS/* dist/client/GAME_ASSETS/
           fi
 
-      - name: Generate Capacitor Android Project & Permissions
+      - name: Generate Capacitor Android Project
+        working-directory: source
         run: |
           npx cap add android
           python3 - << 'EOF'
@@ -93,15 +111,15 @@ jobs:
           EOF
           npx cap sync android
 
-      - name: Compile Android Debug APK with Gradle
-        working-directory: android
+      - name: Compile Android Debug APK
+        working-directory: source/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload Compiled APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: vanguard-ops-fps-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: source/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
