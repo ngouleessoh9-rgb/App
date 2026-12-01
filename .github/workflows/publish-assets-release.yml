@@ -17,11 +17,12 @@ jobs:
 
       - name: Package GAME_ASSETS Archive
         run: |
-          if [ ! -d "GAME_ASSETS" ]; then
-            echo "Dossier GAME_ASSETS introuvable à la racine."
+          if [ ! -d "Asset/GAME_ASSETS" ]; then
+            echo "Dossier Asset/GAME_ASSETS introuvable"
+            ls -R | head -n 100
             exit 1
           fi
-          zip -r -9 vanguard-game-assets.zip GAME_ASSETS
+          zip -r -9 vanguard-game-assets.zip Asset/GAME_ASSETS
           ls -lh vanguard-game-assets.zip
 
       - name: Create GitHub Release (assets-latest)
