@@ -9,12 +9,8 @@ on:
         description: "URL du serveur Multijoueur & Battle Royale IA"
         required: false
         default: "https://youngboystat-youngboy-1.ai.studio"
-      github_assets_repo:
-        description: "Optionnel : dépôt GitHub des ressources (ex: ngouleessoh9-rgb/App)"
-        required: false
-        default: ""
       bundle_assets_in_apk:
-        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne, false = APK léger via GitHub/Serveur)"
+        description: "Embarquer GAME_ASSETS dans l'APK (true = hors-ligne, false = APK leger via CDN)"
         required: false
         default: "true"
 
@@ -26,32 +22,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch GAME_ASSETS from GitHub Repo or Live Server Packs (<20MB chunks)
-        env:
-          SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
-          ASSETS_REPO: ${{ github.event.inputs.github_assets_repo || '' }}
+      - name: Fix GAME_ASSETS Path - Asset vers Racine
         run: |
-          if [ ! -d "GAME_ASSETS/WEAPONS" ] && [ -n "$ASSETS_REPO" ]; then
-            echo "Tentative de clonage depuis https://github.com/${ASSETS_REPO}.git ..."
-            if git clone --depth=1 "https://github.com/${ASSETS_REPO}.git" /tmp/ext_assets; then
-              if [ -d "/tmp/ext_assets/GAME_ASSETS/WEAPONS" ]; then
-                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/GAME_ASSETS/* GAME_ASSETS/
-              elif [ -d "/tmp/ext_assets/Asset/GAME_ASSETS/WEAPONS" ]; then
-                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/Asset/GAME_ASSETS/* GAME_ASSETS/
-              elif [ -d "/tmp/ext_assets/Asset/WEAPONS" ]; then
-                mkdir -p GAME_ASSETS && cp -r /tmp/ext_assets/Asset/* GAME_ASSETS/
-              fi
-              rm -rf /tmp/ext_assets
-            fi
-          fi
-
-          if [ ! -d "GAME_ASSETS/WEAPONS" ]; then
-            echo "Téléchargement automatique des 14 packs GAME_ASSETS (<20 Mo) depuis $SERVER_URL ..."
-            for PACK in WEAPONS CHARACTERS TEXTURES AUDIO UI VFX ANIMATIONS ENV_BUILDINGS ENV_MILITARY_BASES ENV_ROADS ENV_SKYBOXES ENV_TERRAIN ENV_URBAN_AREAS ENV_VEGETATION; do
-              curl -fsSL "$SERVER_URL/api/assets-pack/${PACK}.zip" -o "/tmp/${PACK}.zip"
-              unzip -qo "/tmp/${PACK}.zip" -d .
-              rm -f "/tmp/${PACK}.zip"
-            done
+          echo "=== Structure racine ==="
+          ls -la
+          echo "=== Structure Asset ==="
+          ls -la Asset/ || echo "Pas de dossier Asset"
+          if [ -d "Asset/GAME_ASSETS" ]; then
+            echo "Trouve : Asset/GAME_ASSETS"
+            mkdir -p GAME_ASSETS
+            cp -r Asset/GAME_ASSETS/* GAME_ASSETS/
+            echo "Copie OK :"
+            ls -lh GAME_ASSETS/
+          elif [ -d "GAME_ASSETS" ]; then
+            echo "Deja a la racine : GAME_ASSETS"
+          else
+            echo "Pas de GAME_ASSETS trouve, on continue sans assets embarques"
           fi
 
       - name: Setup Node.js 22
@@ -76,12 +62,15 @@ jobs:
       - name: Build Vite Production Web Bundle + Optional GAME_ASSETS Embed
         env:
           VITE_SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
-          VITE_GITHUB_ASSETS_BASE_URL: ${{ github.event.inputs.github_assets_repo != '' && format('https://cdn.jsdelivr.net/gh/{0}@main/GAME_ASSETS', github.event.inputs.github_assets_repo) || '' }}
+          VITE_GITHUB_ASSETS_BASE_URL: 'https://cdn.jsdelivr.net/gh/ngouleessoh9-rgb/Application@main/Asset/GAME_ASSETS'
         run: |
           npx vite build --outDir dist/client
           if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "GAME_ASSETS" ]; then
             mkdir -p dist/client/GAME_ASSETS
             cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
+            echo "Assets embarques dans l'APK"
+          else
+            echo "APK leger, assets via CDN"
           fi
 
       - name: Generate Capacitor Android Project & Permissions
