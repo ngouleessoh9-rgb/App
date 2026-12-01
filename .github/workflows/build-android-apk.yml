@@ -20,17 +20,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verifier - package.json est dans Asset ?
-        run: |
-          echo "=== RACINE ==="
-          ls -la
-          echo "=== DANS Asset/ ==="
-          ls -la Asset/
-          echo "=== package.json ? ==="
-          ls -lh Asset/package.json
-          ls -lh Asset/index.html
-          ls -lh Asset/vite.config.ts
-
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -50,8 +39,8 @@ jobs:
       - name: Install NPM & Capacitor
         working-directory: Asset
         run: |
-          npm install --no-audit --no-fund
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build Vite + Embed GAME_ASSETS
         working-directory: Asset
@@ -63,10 +52,6 @@ jobs:
           if [ -d "GAME_ASSETS" ]; then
             mkdir -p dist/client/GAME_ASSETS
             cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
-            echo "Assets embarques depuis Asset/GAME_ASSETS"
-          elif [ -d "../Asset/GAME_ASSETS" ]; then
-            mkdir -p dist/client/GAME_ASSETS
-            cp -r ../Asset/GAME_ASSETS/* dist/client/GAME_ASSETS/
           fi
           ls -lh dist/client/ | head -30
 
