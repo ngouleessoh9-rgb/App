@@ -9,61 +9,27 @@ on:
         description: "URL du serveur"
         required: false
         default: "https://youngboystat-youngboy-1.ai.studio"
-      bundle_assets_in_apk:
-        description: "Embarquer GAME_ASSETS dans l'APK"
-        required: false
-        default: "true"
 
 permissions:
   contents: write
 
 jobs:
-  publish-assets:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Package GAME_ASSETS
-        run: |
-          ls -la
-          ls -la Asset/
-          zip -r -9 vanguard-game-assets.zip Asset/GAME_ASSETS
-          ls -lh vanguard-game-assets.zip
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: assets-latest
-          name: Vanguard Strike FPS - Pack Ressources 3D
-          draft: false
-          prerelease: false
-          files: vanguard-game-assets.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   build-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verifier structure - src existe ?
+      - name: Verifier - package.json est dans Asset ?
         run: |
+          echo "=== RACINE ==="
           ls -la
-          echo "--- src ? ---"
-          ls -la src/ || echo "PAS DE src"
-          echo "--- package.json ? ---"
-          ls -lh package.json || echo "PAS DE package.json a la racine"
-          echo "--- Asset ? ---"
-          ls -la Asset/GAME_ASSETS/ | head -20
-
-      - name: Fix GAME_ASSETS Path
-        run: |
-          if [ -d "Asset/GAME_ASSETS" ]; then
-            mkdir -p GAME_ASSETS
-            cp -r Asset/GAME_ASSETS/* GAME_ASSETS/
-          fi
+          echo "=== DANS Asset/ ==="
+          ls -la Asset/
+          echo "=== package.json ? ==="
+          ls -lh Asset/package.json
+          ls -lh Asset/index.html
+          ls -lh Asset/vite.config.ts
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -82,22 +48,30 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
 
       - name: Install NPM & Capacitor
+        working-directory: Asset
         run: |
           npm install --no-audit --no-fund
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build Vite + Embed GAME_ASSETS
+        working-directory: Asset
         env:
           VITE_SERVER_URL: ${{ github.event.inputs.server_url || 'https://youngboystat-youngboy-1.ai.studio' }}
           VITE_GITHUB_ASSETS_BASE_URL: 'https://cdn.jsdelivr.net/gh/ngouleessoh9-rgb/Application@main/Asset/GAME_ASSETS'
         run: |
           npx vite build --outDir dist/client
-          if [ "${{ github.event.inputs.bundle_assets_in_apk || 'true' }}" = "true" ] && [ -d "GAME_ASSETS" ]; then
+          if [ -d "GAME_ASSETS" ]; then
             mkdir -p dist/client/GAME_ASSETS
             cp -r GAME_ASSETS/* dist/client/GAME_ASSETS/
+            echo "Assets embarques depuis Asset/GAME_ASSETS"
+          elif [ -d "../Asset/GAME_ASSETS" ]; then
+            mkdir -p dist/client/GAME_ASSETS
+            cp -r ../Asset/GAME_ASSETS/* dist/client/GAME_ASSETS/
           fi
+          ls -lh dist/client/ | head -30
 
-      - name: Generate Capacitor Android Project
+      - name: Generate Capacitor Android
+        working-directory: Asset
         run: |
           npx cap add android
           python3 - << 'EOF'
@@ -113,7 +87,7 @@ jobs:
           npx cap sync android
 
       - name: Compile APK
-        working-directory: android
+        working-directory: Asset/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -122,5 +96,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vanguard-ops-fps-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Asset/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
