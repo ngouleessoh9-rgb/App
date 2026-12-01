@@ -1,0 +1,14 @@
+{
+  "state": "DEATH",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Death"
+    },
+    {
+      "source": "Xbot.glb",
+      "clip": "sad_pose"
+    }
+  ]
+}

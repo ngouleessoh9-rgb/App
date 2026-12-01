@@ -1,0 +1,11 @@
+{
+  "state": "SPRINT",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "Soldier.glb",
+      "clip": "Run",
+      "timeScale": 1.38
+    }
+  ]
+}

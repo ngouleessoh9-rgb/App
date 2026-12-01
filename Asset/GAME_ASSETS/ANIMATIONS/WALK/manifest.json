@@ -1,0 +1,18 @@
+{
+  "state": "WALK",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "Soldier.glb",
+      "clip": "Walk"
+    },
+    {
+      "source": "Xbot.glb",
+      "clip": "walk"
+    },
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Walking"
+    }
+  ]
+}

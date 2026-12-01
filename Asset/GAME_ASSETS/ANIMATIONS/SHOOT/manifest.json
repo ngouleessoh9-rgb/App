@@ -1,0 +1,18 @@
+{
+  "state": "SHOOT",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Punch"
+    },
+    {
+      "source": "WeaponBoneRig",
+      "bones": [
+        "Bolt",
+        "Trigger",
+        "Charging Handle"
+      ]
+    }
+  ]
+}

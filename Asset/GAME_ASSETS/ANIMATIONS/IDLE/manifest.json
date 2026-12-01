@@ -1,0 +1,18 @@
+{
+  "state": "IDLE",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "Soldier.glb",
+      "clip": "Idle"
+    },
+    {
+      "source": "Xbot.glb",
+      "clip": "idle"
+    },
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Idle"
+    }
+  ]
+}

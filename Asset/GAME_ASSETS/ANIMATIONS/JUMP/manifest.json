@@ -1,0 +1,14 @@
+{
+  "state": "JUMP",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Jump"
+    },
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "WalkJump"
+    }
+  ]
+}

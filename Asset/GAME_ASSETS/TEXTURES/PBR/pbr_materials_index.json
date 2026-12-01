@@ -1,0 +1,26 @@
+{
+  "CONCRETE": [
+    "Concrete034",
+    "Bricks097",
+    "Plaster001"
+  ],
+  "METAL": [
+    "Metal049A",
+    "Metal055A"
+  ],
+  "WEAPON_MATERIALS": [
+    "Metal063"
+  ],
+  "WOOD": [
+    "Wood092"
+  ],
+  "FABRIC": [
+    "Fabric026"
+  ],
+  "TERRAIN": [
+    "Asphalt025C",
+    "Ground037",
+    "Ground054",
+    "Rock058"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "state": "RELOAD",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "WeaponBoneRig",
+      "bones": [
+        "Magazine",
+        "Charging Handle",
+        "Bolt Release"
+      ]
+    }
+  ]
+}

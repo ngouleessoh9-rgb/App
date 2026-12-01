@@ -1,0 +1,10 @@
+{
+  "state": "CROUCH",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "Xbot.glb",
+      "clip": "sneak_pose"
+    }
+  ]
+}

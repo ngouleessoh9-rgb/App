@@ -1,0 +1,18 @@
+{
+  "state": "RUN",
+  "blendFadeSec": 0.22,
+  "tracks": [
+    {
+      "source": "Soldier.glb",
+      "clip": "Run"
+    },
+    {
+      "source": "Xbot.glb",
+      "clip": "run"
+    },
+    {
+      "source": "RobotExpressive.glb",
+      "clip": "Running"
+    }
+  ]
+}

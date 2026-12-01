@@ -1,0 +1,111 @@
+{
+  "crossFadeDurationSec": 0.22,
+  "states": {
+    "IDLE": [
+      {
+        "source": "Soldier.glb",
+        "clip": "Idle"
+      },
+      {
+        "source": "Xbot.glb",
+        "clip": "idle"
+      },
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Idle"
+      }
+    ],
+    "WALK": [
+      {
+        "source": "Soldier.glb",
+        "clip": "Walk"
+      },
+      {
+        "source": "Xbot.glb",
+        "clip": "walk"
+      },
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Walking"
+      }
+    ],
+    "RUN": [
+      {
+        "source": "Soldier.glb",
+        "clip": "Run"
+      },
+      {
+        "source": "Xbot.glb",
+        "clip": "run"
+      },
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Running"
+      }
+    ],
+    "SPRINT": [
+      {
+        "source": "Soldier.glb",
+        "clip": "Run",
+        "timeScale": 1.38
+      }
+    ],
+    "JUMP": [
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Jump"
+      },
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "WalkJump"
+      }
+    ],
+    "CROUCH": [
+      {
+        "source": "Xbot.glb",
+        "clip": "sneak_pose"
+      }
+    ],
+    "SLIDE": [
+      {
+        "source": "Xbot.glb",
+        "clip": "sneak_pose",
+        "proceduralPitchOffset": -0.35
+      }
+    ],
+    "SHOOT": [
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Punch"
+      },
+      {
+        "source": "WeaponBoneRig",
+        "bones": [
+          "Bolt",
+          "Trigger",
+          "Charging Handle"
+        ]
+      }
+    ],
+    "RELOAD": [
+      {
+        "source": "WeaponBoneRig",
+        "bones": [
+          "Magazine",
+          "Charging Handle",
+          "Bolt Release"
+        ]
+      }
+    ],
+    "DEATH": [
+      {
+        "source": "RobotExpressive.glb",
+        "clip": "Death"
+      },
+      {
+        "source": "Xbot.glb",
+        "clip": "sad_pose"
+      }
+    ]
+  }
+}

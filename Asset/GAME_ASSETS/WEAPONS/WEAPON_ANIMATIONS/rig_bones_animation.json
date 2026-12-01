@@ -1,0 +1,32 @@
+{
+  "rigType": "fps-asset-kit-skeletal",
+  "bones": [
+    "Magazine",
+    "Trigger",
+    "Selector",
+    "Bolt Release",
+    "Magazine Release",
+    "Forward Assist",
+    "Charging Handle",
+    "Stock",
+    "Bolt",
+    "Rear Sights",
+    "Front Sights",
+    "Dust Cover",
+    "Attach_Scope",
+    "Attach_Rail.Bottom",
+    "Attach_Muzzle",
+    "Attach_Rail.Top",
+    "Attach_Rail.SideLeft",
+    "Attach_Rail.SideRight",
+    "Body",
+    "Rifle_Assault_West",
+    "Rifle_Assault_West.Rig"
+  ],
+  "sequences": [
+    "fire_bolt_recoil",
+    "reload_mag_swap",
+    "equip_draw",
+    "ads_transition"
+  ]
+}
